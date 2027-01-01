@@ -19,9 +19,10 @@ final class CalculatorApp implements App {
         for (int i = 0; i < KEYS.length(); i++) {
             char key = KEYS.charAt(i);
             ui.button(String.valueOf(key), x + (i % 4) * cellW + 1, y + 26 + (i / 4) * 22, cellW - 2, 20,
+                    Character.isDigit(key) || key == '.' ? 0xFF555E70 : key == 'C' ? Ui.RED : 0xFFD98A2B,
                     () -> engine.press(key));
         }
-        ui.button("=", x + 1, y + 26 + 4 * 22, w - 2, 20, () -> engine.press('='));
+        ui.button("=", x + 1, y + 26 + 4 * 22, w - 2, 20, Ui.GREEN, () -> engine.press('='));
     }
 
     /** Numeric keypad and the main number row. Other keys pass through to the game. */

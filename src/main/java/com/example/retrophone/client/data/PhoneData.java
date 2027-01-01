@@ -30,6 +30,10 @@ public final class PhoneData {
     public static final class Data {
         public boolean darkTheme = false;
         public float volume = 0.8f;
+        public float voiceVolume = 1f;
+        public String relayUrl = "";
+        public String relayPassword = "";
+        public Map<String, String> friends = new LinkedHashMap<>();
         public int snakeHigh;
         public int flappyHigh;
         public List<String> notes = new ArrayList<>();

@@ -2,6 +2,7 @@ package com.example.retrophone.client.app;
 
 import com.example.retrophone.client.data.PhoneData;
 import com.example.retrophone.client.data.PhotoStore;
+import com.example.retrophone.client.net.RelayService;
 import com.example.retrophone.client.notification.NotificationSounds;
 import com.example.retrophone.client.ui.Ui;
 
@@ -37,6 +38,7 @@ final class SettingsApp implements App {
             data.flappyHigh = 0;
             PhoneData.save();
         });
+        ui.centered(Ui.trim(ui.font, RelayService.status(), w), x, y + 124, w);
     }
 
     private void volume(float step) {

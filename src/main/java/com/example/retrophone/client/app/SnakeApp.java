@@ -49,11 +49,11 @@ final class SnakeApp implements App {
 
         int left = x + (w - COLS * CELL) / 2, top = y + 12;
         ui.fill(left - 1, top - 1, COLS * CELL + 2, ROWS * CELL + 2, ui.ink());
-        ui.fill(left, top, COLS * CELL, ROWS * CELL, ui.lcd());
+        ui.fill(left, top, COLS * CELL, ROWS * CELL, 0xFF17301F);
         for (int cell : game.body()) {
-            ui.fill(left + cell % COLS * CELL, top + cell / COLS * CELL, CELL - 1, CELL - 1, ui.ink());
+            ui.fill(left + cell % COLS * CELL, top + cell / COLS * CELL, CELL - 1, CELL - 1, cell == game.head() ? 0xFFB6F75A : 0xFF3DBE5B);
         }
-        ui.fill(left + game.food() % COLS * CELL + 1, top + game.food() / COLS * CELL + 1, 3, 3, ui.ink());
+        ui.fill(left + game.food() % COLS * CELL + 1, top + game.food() / COLS * CELL + 1, 3, 3, 0xFFFF5A4D);
 
         if (!running) {
             ui.button(game.isOver() ? "Game over - again" : "Start", left + 4, top + 56, COLS * CELL - 8, 16,

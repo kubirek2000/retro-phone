@@ -27,6 +27,7 @@ public final class PhoneNotification {
     public int accent() {
         return switch (type) {
             case INCOMING_CALL -> 0xFF22CC44;
+            case FRIEND_REQUEST -> 0xFFFFAA22;
             case NEW_MESSAGE -> 0xFF4488FF;
             case MISSED_CALL -> 0xFFFF4444;
             default -> 0xFF888888;

@@ -4,7 +4,7 @@ import com.example.retrophone.client.call.CallClient;
 import com.example.retrophone.client.data.PhoneData;
 import com.example.retrophone.client.ui.TextInput;
 import com.example.retrophone.client.ui.Ui;
-import com.example.retrophone.net.Payloads;
+import com.example.retrophone.client.net.Protocol;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,7 +12,7 @@ import java.util.UUID;
 
 /** Inbox and chat view. */
 final class MessagesApp implements App {
-    private final TextInput input = new TextInput(Payloads.MAX_MESSAGE);
+    private final TextInput input = new TextInput(Protocol.MAX_MESSAGE);
     private CallClient.Contact open;
     private boolean picking;
     private int scroll;

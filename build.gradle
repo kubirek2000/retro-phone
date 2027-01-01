@@ -7,7 +7,6 @@ group = project.maven_group
 base { archivesName = project.archives_base_name }
 
 repositories {
-    maven { url = 'https://maven.maxhenkel.de/repository/public' }
     maven { url = 'https://maven.terraformersmc.com/releases/' }
 }
 
@@ -17,8 +16,7 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
-    // Both are optional at runtime, so they are compile-only here.
-    compileOnly "de.maxhenkel.voicechat:voicechat-api:${project.voicechat_api_version}"
+    // Optional at runtime, so compile-only.
     modCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
 }
 

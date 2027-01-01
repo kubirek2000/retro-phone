@@ -17,20 +17,29 @@ final class CallApp implements App {
         if (call.state() == CallClient.State.IDLE) {
             ui.centered(call.status(), x, y + 2, w);
             ContactList.render(ui, x, y + 14, w, h - 14, scroll,
-                    (contact, cx, cy, cw) -> ui.button("Call", cx + cw - 30, cy, 30, 14, () -> call.call(contact)));
+                    (contact, cx, cy, cw) -> {
+                        if (contact.online()) {
+                            ui.button("Call", cx + cw - 30, cy, 30, 14, Ui.GREEN, () -> call.call(contact));
+                        }
+                    });
             return;
         }
-        ui.centered(Ui.trim(ui.font, call.peer().name(), w), x, y + 30, w);
-        ui.centered(call.status(), x, y + 46, w);
+        ui.avatar(call.peer().name(), true, x + (w - 32) / 2, y + 6, 32);
+        ui.centered(Ui.trim(ui.font, call.peer().name(), w), x, y + 42, w);
+        ui.centered(Ui.trim(ui.font, call.status(), w), x, y + 56, w);
         if (call.state() == CallClient.State.ACTIVE) {
             long s = call.seconds();
-            ui.centered(String.format("%02d:%02d", s / 60, s % 60), x, y + 62, w);
+            ui.centered(String.format("%02d:%02d", s / 60, s % 60), x, y + 70, w);
         }
         if (call.state() == CallClient.State.INCOMING) {
-            ui.button("Accept", x + 4, y + h - 24, w / 2 - 8, 18, () -> call.answer(true));
-            ui.button("Reject", x + w / 2 + 4, y + h - 24, w / 2 - 8, 18, () -> call.answer(false));
+            ui.button("Accept", x + 4, y + h - 24, w / 2 - 8, 18, Ui.GREEN, () -> call.answer(true));
+            ui.button("Reject", x + w / 2 + 4, y + h - 24, w / 2 - 8, 18, Ui.RED, () -> call.answer(false));
         } else {
-            ui.button("Hang up", x + 20, y + h - 24, w - 40, 18, call::hangUp);
+            if (call.state() == CallClient.State.ACTIVE) {
+                ui.button(call.isMuted() ? "Unmute mic" : "Mute mic", x + 20, y + h - 46, w - 40, 18,
+                        call::toggleMute);
+            }
+            ui.button("Hang up", x + 20, y + h - 24, w - 40, 18, Ui.RED, call::hangUp);
         }
     }
 

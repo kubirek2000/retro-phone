@@ -40,16 +40,18 @@ final class FlappyApp implements App {
         ui.text(best, x + w - ui.font.getWidth(best), y + 1);
 
         int left = x + (w - W) / 2, top = y + 12;
-        ui.fill(left, top + H, W, 1, ui.ink());
+        ui.fill(left, top, W, H, 0xFF7EC8F0);
+        ui.fill(left, top + H - 2, W, 3, 0xFF8A6A35);
         ui.context.enableScissor(left, top, left + W, top + H);
         for (FlappyGame.Pipe pipe : game.pipes()) {
-            ui.fill(left + pipe.x, top, FlappyGame.PIPE_WIDTH, pipe.gapTop, ui.ink());
+            ui.fill(left + pipe.x, top, FlappyGame.PIPE_WIDTH, pipe.gapTop, 0xFF3FA548);
             int bottom = pipe.gapTop + FlappyGame.GAP;
-            ui.fill(left + pipe.x, top + bottom, FlappyGame.PIPE_WIDTH, H - bottom, ui.ink());
+            ui.fill(left + pipe.x, top + bottom, FlappyGame.PIPE_WIDTH, H - bottom, 0xFF3FA548);
         }
         int bx = left + FlappyGame.BIRD_X, by = top + game.birdY();
-        ui.fill(bx, by, FlappyGame.BIRD_SIZE, FlappyGame.BIRD_SIZE, ui.ink());
-        ui.fill(bx + 3, by + 1, 2, 2, ui.lcd());
+        ui.fill(bx, by, FlappyGame.BIRD_SIZE, FlappyGame.BIRD_SIZE, 0xFFFFD23F);
+        ui.fill(bx + 3, by + 1, 2, 2, 0xFF1B1B22);
+        ui.fill(bx + 5, by + 3, 3, 2, 0xFFF28C28);
         ui.context.disableScissor();
 
         ui.area(left, top, W, H, this::flap);

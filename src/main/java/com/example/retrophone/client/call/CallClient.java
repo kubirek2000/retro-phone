@@ -1,29 +1,35 @@
 package com.example.retrophone.client.call;
 
+import com.example.retrophone.client.audio.VoiceAudio;
 import com.example.retrophone.client.data.PhoneData;
+import com.example.retrophone.client.net.Protocol;
+import com.example.retrophone.client.net.RelayClient;
+import com.example.retrophone.client.net.RelayService;
 import com.example.retrophone.client.notification.NotificationManager;
-import com.example.retrophone.net.Payloads;
-import com.example.retrophone.net.Payloads.CallResponseS2CPayload;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.PlayerListEntry;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** Client side of calls and SMS, including the offline "Echo Bot" test contact. */
+/** Client side of calls and SMS, including the offline "Echo Bot" that plays your voice back. */
 public final class CallClient {
     public enum State { IDLE, DIALING, INCOMING, ACTIVE }
 
-    public record Contact(UUID id, String name) {}
+    public record Contact(UUID id, String name, boolean online) {
+        public Contact(UUID id, String name) { this(id, name, true); }
+    }
 
     public static final Contact ECHO = new Contact(new UUID(0L, 1L), "Echo Bot");
+    private static final int ECHO_DELAY_PACKETS = 50; // one second
+    private static final int VOICE_PACKET_BYTES = 164;
     private static final CallClient INSTANCE = new CallClient();
 
+    private final ArrayDeque<byte[]> echo = new ArrayDeque<>();
     private State state = State.IDLE;
     private Contact peer;
-    private boolean voice;
+    private VoiceAudio audio;
     private long since;
     private int botTicks;
     private int botReplyTicks;
@@ -33,84 +39,73 @@ public final class CallClient {
 
     public State state() { return state; }
     public Contact peer() { return peer; }
-    public boolean hasVoice() { return voice; }
     public String status() { return status; }
     public boolean isRinging() { return state == State.INCOMING; }
+    public boolean isMuted() { return audio != null && audio.isMuted(); }
     public long seconds() { return (System.currentTimeMillis() - since) / 1000; }
 
-    /** Test contact first, then everyone on the tab list except yourself. */
+    public void toggleMute() {
+        if (audio != null) audio.toggleMute();
+    }
+
+    /** Test contact first, then friends: online ones before offline ones. */
     public static List<Contact> contacts() {
+        List<UUID> online = RelayService.peers().stream().map(RelayClient.Peer::id).toList();
         List<Contact> list = new ArrayList<>();
-        list.add(ECHO);
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client.getNetworkHandler() != null && client.player != null) {
-            for (PlayerListEntry entry : client.getNetworkHandler().getPlayerList()) {
-                UUID id = entry.getProfile().id();
-                if (!id.equals(client.player.getUuid())) list.add(new Contact(id, entry.getProfile().name()));
-            }
-        }
+        PhoneData.get().friends.forEach((key, name) -> {
+            UUID id = UUID.fromString(key);
+            list.add(new Contact(id, name, online.contains(id)));
+        });
+        list.sort((a, b) -> Boolean.compare(b.online(), a.online()));
+        list.addFirst(ECHO);
         return list;
     }
 
     public void call(Contact target) {
         if (state != State.IDLE) return;
         peer = target;
-        voice = false;
         if (target.equals(ECHO)) {
             state = State.DIALING;
             botTicks = 40;
             status = "Ringing...";
-        } else if (ClientPlayNetworking.canSend(Payloads.CallRequestC2SPayload.ID)) {
+        } else if (RelayService.isOnline()) {
             state = State.DIALING;
             status = "Ringing...";
-            ClientPlayNetworking.send(new Payloads.CallRequestC2SPayload(target.id()));
+            RelayService.client().call(target.id());
         } else {
-            status = "Server has no Retro Phone";
+            status = RelayService.status();
         }
     }
 
     public void answer(boolean accept) {
-        if (state != State.INCOMING) return;
-        if (ClientPlayNetworking.canSend(Payloads.CallAnswerC2SPayload.ID)) {
-            ClientPlayNetworking.send(new Payloads.CallAnswerC2SPayload(accept));
-        }
+        if (state == State.INCOMING && RelayService.isOnline()) RelayService.client().answer(accept);
     }
 
     public void hangUp() {
         if (state == State.IDLE) return;
-        if (!ECHO.equals(peer) && ClientPlayNetworking.canSend(Payloads.CallEndC2SPayload.ID)) {
-            ClientPlayNetworking.send(new Payloads.CallEndC2SPayload(peer.id()));
-        }
+        if (!ECHO.equals(peer) && RelayService.isOnline()) RelayService.client().hangUp(peer.id());
         finish("Call ended");
     }
 
-    public void handle(CallResponseS2CPayload payload) {
-        boolean samePeer = peer != null && peer.id().equals(payload.peer());
-        switch (payload.state()) {
-            case CallResponseS2CPayload.RINGING -> {
-                if (payload.flag()) {
-                    peer = new Contact(payload.peer(), payload.peerName());
-                    state = State.INCOMING;
-                    status = "Incoming call";
-                    NotificationManager.get().notifyIncomingCall(peer.name(), peer.id());
-                }
-            }
-            case CallResponseS2CPayload.ACCEPTED -> {
-                if (!samePeer) return;
-                state = State.ACTIVE;
-                voice = payload.flag();
-                since = System.currentTimeMillis();
-                status = voice ? "Connected" : "Connected (no voice)";
+    public void handle(int event, UUID id, String name, boolean incoming) {
+        if (event == Protocol.RINGING && incoming) {
+            // Busy with the local Echo Bot: the relay does not know, so decline here.
+            if (state != State.IDLE && ECHO.equals(peer)) finish("Call ended");
+            peer = new Contact(id, name);
+            state = State.INCOMING;
+            status = "Incoming call";
+            NotificationManager.get().notifyIncomingCall(name, id);
+            return;
+        }
+        if (peer == null || !peer.id().equals(id)) return;
+        switch (event) {
+            case Protocol.ACCEPTED -> {
+                activate("Connected");
                 NotificationManager.get().dismissCallBanner();
             }
-            case CallResponseS2CPayload.REJECTED -> {
-                if (samePeer) finish("Call rejected");
-            }
-            case CallResponseS2CPayload.BUSY -> {
-                if (samePeer) finish("Line busy");
-            }
-            case CallResponseS2CPayload.ENDED -> {
-                if (!samePeer) return;
+            case Protocol.REJECTED -> finish("Call rejected");
+            case Protocol.BUSY -> finish("Line busy");
+            case Protocol.ENDED -> {
                 if (state == State.INCOMING) {
                     NotificationManager.get().notifyMissedCall(peer.name(), peer.id());
                 } else if (state == State.ACTIVE) {
@@ -122,11 +117,48 @@ public final class CallClient {
         }
     }
 
+    private void activate(String message) {
+        state = State.ACTIVE;
+        since = System.currentTimeMillis();
+        status = message;
+        UUID target = peer.id();
+        boolean test = ECHO.equals(peer);
+        MinecraftClient game = MinecraftClient.getInstance();
+        audio = new VoiceAudio(packet -> {
+            if (test) {
+                game.execute(() -> echo(target, packet));
+            } else if (RelayService.isOnline()) {
+                RelayService.client().voice(packet);
+            }
+        }, problem -> game.execute(() -> NotificationManager.get().notifySystem("Voice", problem)));
+        audio.setVolume(PhoneData.get().voiceVolume);
+    }
+
+    private void echo(UUID target, byte[] packet) {
+        if (audio == null || !peer.id().equals(target)) return;
+        echo.addLast(packet);
+        if (echo.size() > ECHO_DELAY_PACKETS) audio.play(echo.removeFirst());
+    }
+
+    public void receiveVoice(byte[] packet) {
+        if (state == State.ACTIVE && audio != null && !ECHO.equals(peer)
+                && packet.length == VOICE_PACKET_BYTES) {
+            audio.play(packet);
+        }
+    }
+
     private void finish(String message) {
         state = State.IDLE;
         status = message;
-        voice = false;
+        botTicks = 0;
+        if (audio != null) audio.stop();
+        audio = null;
+        echo.clear();
         NotificationManager.get().dismissCallBanner();
+    }
+
+    public void connectionLost() {
+        if (state != State.IDLE && !ECHO.equals(peer)) finish("Connection lost");
     }
 
     public void sendMessage(Contact to, String text) {
@@ -134,11 +166,10 @@ public final class CallClient {
         if (clean.isEmpty()) return;
         if (to.equals(ECHO)) {
             botReplyTicks = 30;
-        } else if (ClientPlayNetworking.canSend(Payloads.SendMessageC2SPayload.ID)
-                && contacts().stream().anyMatch(c -> c.id().equals(to.id()))) {
-            ClientPlayNetworking.send(new Payloads.SendMessageC2SPayload(to.id(), clean));
+        } else if (RelayService.isOnline()
+                && contacts().stream().anyMatch(c -> c.id().equals(to.id()) && c.online())) {
+            RelayService.client().sendMessage(to.id(), clean);
         } else {
-            status = "Not delivered: player offline";
             NotificationManager.get().notifySystem("Not delivered", to.name() + " is unreachable");
             return;
         }
@@ -152,20 +183,10 @@ public final class CallClient {
 
     public void tick() {
         if (botTicks > 0 && --botTicks == 0 && state == State.DIALING && ECHO.equals(peer)) {
-            state = State.ACTIVE;
-            since = System.currentTimeMillis();
-            status = "Connected (test call)";
+            activate("Echo test: speak");
         }
         if (botReplyTicks > 0 && --botReplyTicks == 0) {
             receiveMessage(ECHO.id(), ECHO.name(), "Beep! Your message arrived.");
         }
-    }
-
-    public void reset() {
-        state = State.IDLE;
-        peer = null;
-        status = "";
-        botTicks = 0;
-        botReplyTicks = 0;
     }
 }

@@ -1,57 +1,46 @@
-# Retro Phone (Fabric, Minecraft 1.21.11)
+# Retro Phone 3.0 (Fabric, Minecraft 1.21.11)
 
-**Stan weryfikacji:** projektu nie skompilowano ani nie uruchomiono z Minecraftem, bo środowisko,
-w którym powstał, nie miało dostępu do repozytoriów Fabric i Mojang. Składnię Javy sprawdzono, a logikę
-Snake, Flappy i kalkulatora przetestowano osobno. Przy pierwszym buildzie mogą wyjść błędy nazw API.
+Mod tylko po stronie klienta. Serwer Minecraft nie potrzebuje niczego. Wszystko robisz w przeglądarce,
+na własnym komputerze nie musi nic działać.
 
-## Wersje
-| Składnik | Wersja |
-|---|---|
-| Minecraft | 1.21.11 |
-| Mappings | Yarn 1.21.11+build.4 |
-| Fabric Loader | 0.18.1 |
-| Fabric API | 0.141.7+1.21.11 |
-| Loom / Gradle | 1.14-SNAPSHOT / 9.2.1 |
-| Java | 21 |
-| voicechat-api | 2.6.0 (opcjonalne w grze) |
-| Mod Menu | 17.0.0-beta.2 (opcjonalne w grze) |
+**Stan weryfikacji:** przekaźnik i zaproszenia przetestowano dwoma sztucznymi klientami (tryb `--offline`).
+Moda **nie skompilowano ani nie uruchomiono** w Minecrafcie. Nie sprawdzono też wdrożenia na Render,
+weryfikacji kont Mojang ani mikrofonu.
 
-## Budowanie
-    ./gradlew build          (Windows: gradlew.bat build)
-Gotowy plik trafia do `build/libs/`. Można też wrzucić projekt na GitHub: workflow
-`.github/workflows/build.yml` zbuduje go i udostępni jar jako artefakt.
+## 1. Wrzuć projekt na GitHub
+1. Załóż konto na github.com, potem „New repository” (może być prywatne).
+2. „uploading an existing file” i przeciągnij **zawartość** folderu `retrophone`.
+3. Jeśli w repozytorium brakuje folderu `.github` (bywa ukryty), wybierz „Add file → Create new file”,
+   jako nazwę wpisz `.github/workflows/build.yml` i wklej treść tego pliku.
 
-Mod musi być zainstalowany na kliencie **i** na serwerze. Do rozmów głosowych potrzebny jest
-Simple Voice Chat po obu stronach. Bez niego połączenie działa, ale bez głosu.
+## 2. Darmowy przekaźnik na Render
+1. render.com, zaloguj się przez GitHub.
+2. „New → Web Service”, wybierz repozytorium.
+3. Root Directory: `relay`, Language: `Docker`, Instance Type: **Free**.
+4. Environment Variables: `RELAY_PASSWORD` = Twoje hasło.
+5. Po wdrożeniu dostaniesz adres `cos-tam.onrender.com`. Otwarty w przeglądarce pokazuje `ok`.
+
+Ograniczenia darmowego planu: usługa zasypia po 15 minutach bez ruchu (budzenie trwa około minuty),
+ma 750 godzin na miesiąc i limit transferu (sprawdź w panelu; rozmowa dwóch osób to ok. 60 MB na godzinę).
+Render może ją w każdej chwili zrestartować; mod sam łączy się ponownie.
+
+## 3. Pobierz mod
+Na GitHubie: zakładka „Actions” → ostatni „build” → artefakt `retrophone-jar`. Rozpakuj i włóż jar
+(bez `-sources`) do `mods/` razem z Fabric API i Mod Menu. Czerwony build = skopiuj log błędu.
+
+## 4. Ustaw w grze i dodaj znajomych
+Mod Menu → Retro Phone: adres `cos-tam.onrender.com` i hasło. Wszyscy wpisują to samo.
+W telefonie: **Friends → + Invite friend** → nick. Druga osoba musi być wtedy połączona; klika OK.
+Status, SMS-y i połączenia działają tylko między znajomymi (obie strony muszą mieć się na liście).
+Lista znajomych jest zapisana u każdego gracza w `config/retrophone/phone.json`.
 
 ## Sterowanie
-- **P**: otwiera i zamyka telefon (zastępuje vanillowe Social Interactions na tym klawiszu).
-- **Lewy Alt**: przełącza tryb telefonu (widoczny kursor) i tryb gry (kamera i klikanie w świecie).
-- W trybie telefonu WASD nadal porusza postacią, o ile nie piszesz tekstu.
-- **Esc**: cofnięcie w telefonie; na ekranie głównym działa jak zwykle.
-- Snake: strzałki. Flappy: spacja lub klik. Kalkulator: cyfry i klawiatura numeryczna.
-- Banner powiadomienia można kliknąć w trybie telefonu.
-- Przypisania klawiszy zmienisz w opcjach sterowania (tylko klawisze klawiatury).
+P: telefon. Lewy Alt: kursor w telefonie / gra. Esc: wstecz. „Echo Bot”: test mikrofonu.
 
-## Architektura
-- `net/Payloads`: pakiety (`CustomPayload` + `PacketCodec` + `PayloadTypeRegistry`).
-- `server/PhoneServer`: walidacja, limity częstotliwości, stan połączeń, timeout 30 s.
-- `voice/`: `VoiceBridge` nie importuje SVC; `PhoneVoicechatPlugin` ładuje tylko SVC.
-- `client/app`: interfejs `App` i `AppManager`; `client/ui`: rysowanie telefonu.
-- `client/input` + `mixin/`: obsługa kursora i klawiatury bez otwierania `Screen`.
-- `client/notification`: kolejka, banner, dźwięki, historia (aplikacja Alerts).
+## Bezpieczeństwo
+Na Render połączenie jest szyfrowane (`wss://`). Nie ma szyfrowania end-to-end: właściciel przekaźnika
+może czytać wiadomości i słyszeć rozmowy. Token konta trafia tylko do Mojang.
+Sprawdź regulaminy serwerów, na których grasz.
 
-## Uwagi dla 1.21.11
-- HUD rejestrowany przez `HudElementRegistry` (nie `HudRenderCallback`).
-- Kolory tekstu muszą mieć kanał alfa (`0xFFFFFFFF`).
-- Zdarzenia wejścia przyjmują `KeyInput`, `CharInput`, `MouseInput`.
-- Podgląd 3D ignoruje macierze GUI, dlatego jest rysowany we współrzędnych ekranu.
-- To ostatnia wersja z mapowaniami Yarn; przejście na 26.x wymaga Mojang mappings.
-
-## Dodatkowe względem promptu
-`CallAnswerC2SPayload` (accept/reject), aplikacja Alerts i testowy kontakt „Echo Bot”.
-
-## Ograniczenia
-- Zdjęcia, notatki i SMS-y są zapisywane lokalnie w `config/retrophone/`, wspólnie dla wszystkich światów.
-- Po rozmowie gracze są wyrzucani z grupy (`null`); poprzednia grupa głosowa nie jest przywracana.
-- SMS do gracza offline nie jest kolejkowany.
+## Lokalnie (opcjonalnie)
+`java relay/Relay.java --password x`, adres w modzie: `ws://127.0.0.1:8080`.

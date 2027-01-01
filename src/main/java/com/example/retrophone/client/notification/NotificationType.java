@@ -6,5 +6,6 @@ public enum NotificationType {
     NEW_MESSAGE,
     CALL_ENDED,
     SYSTEM,
-    PHOTO_SAVED
+    PHOTO_SAVED,
+    FRIEND_REQUEST
 }

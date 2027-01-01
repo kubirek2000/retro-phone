@@ -37,9 +37,12 @@ public final class Ui {
         return false;
     }
 
-    // LCD colours depend on the theme.
-    public int lcd() { return PhoneData.get().darkTheme ? 0xFF101820 : 0xFF9EAD86; }
-    public int ink() { return PhoneData.get().darkTheme ? 0xFF7CFFB2 : 0xFF1F2A14; }
+    // Screen colours depend on the theme.
+    public int lcd() { return PhoneData.get().darkTheme ? 0xFF141A2A : 0xFFE9EEF6; }
+    public int ink() { return PhoneData.get().darkTheme ? 0xFFE6ECFF : 0xFF1C2333; }
+    public int highlight() { return PhoneData.get().darkTheme ? 0xFF2B3A5E : 0xFFCBDAF5; }
+
+    public static final int BLUE = 0xFF4C7BD9, GREEN = 0xFF2F9E4F, RED = 0xFFC8453F;
 
     public void fill(int x, int y, int w, int h, int color) {
         context.fill(x, y, x + w, y + h, color);
@@ -58,10 +61,29 @@ public final class Ui {
     }
 
     public void button(String label, int x, int y, int w, int h, Runnable action) {
-        fill(x, y, w, h, ink());
-        fill(x + 1, y + 1, w - 2, h - 2, lcd());
-        centered(trim(font, label, w - 2), x, y + (h - 7) / 2, w);
+        button(label, x, y, w, h, BLUE, action);
+    }
+
+    /** Raised coloured button with white text. */
+    public void button(String label, int x, int y, int w, int h, int color, Runnable action) {
+        fill(x + 1, y, w - 2, h, 0xFF10131C);
+        fill(x, y + 1, w, h - 2, 0xFF10131C);
+        fill(x + 1, y + 1, w - 2, h - 2, color);
+        fill(x + 2, y + 1, w - 4, 1, 0x66FFFFFF);
+        fill(x + 2, y + h - 2, w - 4, 1, 0x55000000);
+        String text = trim(font, label, w - 2);
+        context.drawText(font, text, x + (w - font.getWidth(text)) / 2, y + (h - 7) / 2, 0xFFFFFFFF, true);
         area(x, y, w, h, action);
+    }
+
+    /** Coloured square with the first letter, plus a dot that shows whether the contact is online. */
+    public void avatar(String name, boolean online, int x, int y, int size) {
+        int[] colors = {0xFF7B5CD6, 0xFF2E8FA3, 0xFFD2693C, 0xFF4F8A3C, 0xFFB8487E, 0xFF4C6BD0};
+        fill(x, y, size, size, colors[Math.floorMod(name.hashCode(), colors.length)]);
+        String letter = name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(java.util.Locale.ROOT);
+        context.drawText(font, letter, x + (size - font.getWidth(letter)) / 2, y + (size - 7) / 2, 0xFFFFFFFF, false);
+        int dot = Math.max(3, size / 5);
+        fill(x + size - dot, y + size - dot, dot, dot, online ? 0xFF35E065 : 0xFF777777);
     }
 
     public static String trim(TextRenderer font, String value, int width) {

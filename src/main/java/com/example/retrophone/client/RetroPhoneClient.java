@@ -7,12 +7,12 @@ import com.example.retrophone.client.data.PhotoStore;
 import com.example.retrophone.client.notification.NotificationManager;
 import com.example.retrophone.client.notification.NotificationRenderer;
 import com.example.retrophone.client.ui.PhoneRenderer;
-import com.example.retrophone.net.Payloads;
+import com.example.retrophone.client.net.RelayService;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
@@ -38,6 +38,7 @@ public class RetroPhoneClient implements ClientModInitializer {
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            RelayService.tick(client); // also in menus, so the connection can time out
             if (client.player == null) return;
             PhoneController.get().tick(client);
             NotificationManager.get().tick();
@@ -45,16 +46,9 @@ public class RetroPhoneClient implements ClientModInitializer {
             PhotoStore.tick(client);
         });
 
-        // Play payload handlers already run on the client thread.
-        ClientPlayNetworking.registerGlobalReceiver(Payloads.ReceiveMessageS2CPayload.ID, (payload, context) ->
-                CallClient.get().receiveMessage(payload.sender(), payload.senderName(), payload.message()));
-        ClientPlayNetworking.registerGlobalReceiver(Payloads.CallResponseS2CPayload.ID, (payload, context) ->
-                CallClient.get().handle(payload));
-
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
-            CallClient.get().reset();
-            NotificationManager.get().reset();
-            PhoneController.get().reset();
-        }));
+        // Only the phone overlay closes on leaving a server; calls continue while you switch.
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
+                client.execute(() -> PhoneController.get().reset()));
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> RelayService.disconnect());
     }
 }
