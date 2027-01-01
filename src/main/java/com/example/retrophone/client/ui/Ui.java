@@ -86,6 +86,40 @@ public final class Ui {
         fill(x + size - dot, y + size - dot, dot, dot, online ? 0xFF35E065 : 0xFF777777);
     }
 
+    /** Filled circle of the given diameter, centred at (cx, cy). Cheap midpoint approximation. */
+    public void circle(int cx, int cy, int diameter, int color) {
+        int r = diameter / 2;
+        for (int row = 0; row < diameter; row++) {
+            double dy = row + 0.5 - r;
+            int half = (int) Math.round(Math.sqrt(Math.max(0, (double) r * r - dy * dy)));
+            if (half > 0) fill(cx - half, cy - r + row, half * 2, 1, color);
+        }
+    }
+
+    /** Big round avatar for FaceTime/Messenger-style call screens: circle, initial, online dot. */
+    public void circleAvatar(String name, boolean online, int cx, int cy, int diameter) {
+        int[] colors = {0xFF7B5CD6, 0xFF2E8FA3, 0xFFD2693C, 0xFF4F8A3C, 0xFFB8487E, 0xFF4C6BD0};
+        circle(cx, cy, diameter, colors[Math.floorMod(name.hashCode(), colors.length)]);
+        String letter = name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(java.util.Locale.ROOT);
+        context.drawText(font, letter, cx - font.getWidth(letter) / 2, cy - 3, 0xFFFFFFFF, true);
+        int dot = Math.max(4, diameter / 7), r = diameter / 2;
+        circle(cx + r - dot / 2, cy + r - dot / 2, dot, online ? 0xFF35E065 : 0xFF777777);
+    }
+
+    /** Stepped-corner rounded rectangle - cheap at phone resolution, used for glass panels and chat bubbles. */
+    public void roundedRect(int x, int y, int w, int h, int color) {
+        if (w < 6 || h < 6) { fill(x, y, w, h, color); return; }
+        fill(x + 2, y, w - 4, h, color);
+        fill(x + 1, y + 1, w - 2, h - 2, color);
+        fill(x, y + 2, w, h - 4, color);
+    }
+
+    /** Translucent dark panel with a faint top highlight - the "glass" background behind calls and banners. */
+    public void glass(int x, int y, int w, int h) {
+        roundedRect(x, y, w, h, 0xCC10131C);
+        fill(x + 3, y, w - 6, 1, 0x33FFFFFF);
+    }
+
     public static String trim(TextRenderer font, String value, int width) {
         if (font.getWidth(value) <= width) return value;
         return font.trimToWidth(value, width - font.getWidth("..")) + "..";

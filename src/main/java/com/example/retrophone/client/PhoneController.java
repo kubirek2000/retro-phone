@@ -22,6 +22,8 @@ public final class PhoneController {
     public boolean isOpen() { return open; }
     public boolean isInteracting() { return open && interaction; }
     public boolean isTyping() { return isInteracting() && apps.current().isTyping(); }
+    /** True while a focus-mode app (e.g. a game) has taken over the screen and input. */
+    public boolean isFocused() { return isInteracting() && apps.current().focusMode(); }
 
     public void toggle() {
         if (open) {
@@ -62,8 +64,8 @@ public final class PhoneController {
         if (interaction && client.currentScreen == null && client.mouse.isCursorLocked()) {
             client.mouse.unlockCursor();
         }
-        // While typing, held movement keys must not stay pressed.
-        if (isTyping() && client.currentScreen == null) KeyBinding.unpressAll();
+        // While typing, or while a focus-mode app owns the screen, movement must not sneak through.
+        if ((isTyping() || isFocused()) && client.currentScreen == null) KeyBinding.unpressAll();
         apps.current().tick();
     }
 

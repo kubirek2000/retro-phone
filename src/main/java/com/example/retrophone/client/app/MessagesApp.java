@@ -90,11 +90,12 @@ final class MessagesApp implements App {
             int bx = m.mine ? x + w - bubbleW : x;
             int by = bottom - bubbleH;
             if (by < y + 11) break;
-            ui.fill(bx, by, bubbleW, bubbleH, ui.ink());
-            if (!m.mine) ui.fill(bx + 1, by + 1, bubbleW - 2, bubbleH - 2, ui.lcd());
+            // Sent bubbles in the accent colour on the right, received in neutral grey on the left.
+            int bubbleColor = m.mine ? Ui.BLUE : (PhoneData.get().darkTheme ? 0xFF2B3040 : 0xFFDDE1E8);
+            int textColor = m.mine ? 0xFFFFFFFF : (PhoneData.get().darkTheme ? 0xFFE6ECFF : 0xFF1C2333);
+            ui.roundedRect(bx, by, bubbleW, bubbleH, bubbleColor);
             for (int line = 0; line < text.size(); line++) {
-                ui.context.drawText(ui.font, text.get(line), bx + 3, by + 3 + line * 9,
-                        m.mine ? ui.lcd() : ui.ink(), false);
+                ui.context.drawText(ui.font, text.get(line), bx + 3, by + 3 + line * 9, textColor, false);
             }
             bottom = by - 2;
         }

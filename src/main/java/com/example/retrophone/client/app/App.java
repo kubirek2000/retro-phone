@@ -31,4 +31,10 @@ public interface App {
 
     /** While true, the keyboard belongs to the phone. */
     default boolean isTyping() { return false; }
+
+    /**
+     * While true, the phone is shown large and centred with the world dimmed behind it, and all
+     * other input (moving, other apps, the pause menu) is blocked until the player leaves this app.
+     */
+    default boolean focusMode() { return false; }
 }

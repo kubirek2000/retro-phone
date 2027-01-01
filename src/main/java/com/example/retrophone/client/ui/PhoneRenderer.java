@@ -29,14 +29,24 @@ public final class PhoneRenderer {
     public static void render(DrawContext context) {
         PhoneController phone = PhoneController.get();
         if (!phone.isOpen()) return;
+        App app = phone.apps().current();
+        boolean focus = phone.isFocused();
 
-        // Shrink on small windows or large GUI scales so the whole phone fits.
-        scale = Math.min(1f, (context.getScaledWindowHeight() - 8f) / HEIGHT);
-        originX = context.getScaledWindowWidth() - scaled(WIDTH) - 8;
-        originY = context.getScaledWindowHeight() - scaled(HEIGHT) - 4;
+        int winW = context.getScaledWindowWidth(), winH = context.getScaledWindowHeight();
+        if (focus) {
+            // Dim the world behind a focused app (e.g. a game) so attention stays on the phone.
+            context.fill(0, 0, winW, winH, 0x9A000000);
+            scale = Math.max(1f, Math.min((winW - 16f) / WIDTH, (winH - 16f) / HEIGHT) * 0.92f);
+            originX = (winW - scaled(WIDTH)) / 2;
+            originY = (winH - scaled(HEIGHT)) / 2;
+        } else {
+            // Shrink on small windows or large GUI scales so the whole phone fits.
+            scale = Math.min(1f, (winH - 8f) / HEIGHT);
+            originX = winW - scaled(WIDTH) - 8;
+            originY = winH - scaled(HEIGHT) - 4;
+        }
 
         UI.begin(context, MinecraftClient.getInstance().textRenderer);
-        App app = phone.apps().current();
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(originX, originY);
@@ -48,11 +58,21 @@ public final class PhoneRenderer {
         drawStatusBar(app);
         app.render(UI, SCREEN_X + 2, SCREEN_Y + STATUS_H + 1, SCREEN_W - 4, SCREEN_H - STATUS_H - 2);
         context.disableScissor();
+        if (focus) closeButton(phone);
 
         context.getMatrices().popMatrix();
 
         // Entity previews ignore GUI matrices, so they are drawn in real screen coordinates.
         app.renderUnscaled(context);
+    }
+
+    /** "Exit" button above the phone while a focused app (e.g. a game) is taking over the screen. */
+    private static void closeButton(PhoneController phone) {
+        int w = 40, h = 16, bx = WIDTH - w, by = -20;
+        UI.roundedRect(bx, by, w, h, 0xFFC8453F);
+        String label = "Exit";
+        UI.context.drawText(UI.font, label, bx + (w - UI.font.getWidth(label)) / 2, by + 4, 0xFFFFFFFF, true);
+        UI.area(bx, by, w, h, () -> phone.apps().home());
     }
 
     private static void drawBody(PhoneController phone) {

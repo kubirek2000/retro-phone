@@ -32,9 +32,11 @@ final class CallApp implements App {
             }
             case ACTIVE -> renderVideo(ui, call, x, y, w, h);
             default -> {
-                ui.avatar(call.peer().name(), true, x + (w - 48) / 2, y + 40, 48);
-                ui.centered(Ui.trim(ui.font, call.peer().name(), w), x, y + 98, w);
-                ui.centered(Ui.trim(ui.font, call.status(), w), x, y + 112, w);
+                // FaceTime-style ringing/dialing screen: dark glass backdrop, big round avatar centred.
+                ui.fill(x, y, w, h, 0xFF11131B);
+                ui.circleAvatar(call.peer().name(), true, x + w / 2, y + h / 2 - 34, 56);
+                ui.centered(Ui.trim(ui.font, call.peer().name(), w), x, y + h / 2 + 2, w);
+                ui.centered(Ui.trim(ui.font, call.status(), w), x, y + h / 2 + 13, w);
                 if (call.isRinging()) {
                     CallControls.round(ui, CallControls.HANG_UP, "decline", x + w / 4, y + h - 34, Ui.RED,
                             () -> call.answer(false));
@@ -54,9 +56,12 @@ final class CallApp implements App {
         if (remote != null) {
             picture(ui, remote, x, y, w, h);
         } else {
-            ui.avatar(call.peer().name(), true, x + (w - 44) / 2, y + 60, 44);
+            ui.circleAvatar(call.peer().name(), true, x + w / 2, y + 78, 48);
             white(ui, "camera off", x, y + 110, w);
         }
+
+        // Glass bar behind the name/timer so they stay readable over the video feed.
+        ui.glass(x, y, w, 22);
         white(ui, Ui.trim(ui.font, call.peer().name(), w - 44), x - 16, y + 4, w);
         long s = call.seconds();
         white(ui, String.format("%02d:%02d", s / 60, s % 60), x - 16, y + 15, w);
@@ -65,12 +70,14 @@ final class CallApp implements App {
         Video.Camera camera = Video.camera();
         if (camera != Video.Camera.OFF) {
             int pw = 34, ph = pw * VideoCodec.HEIGHT / VideoCodec.WIDTH;
-            ui.fill(x + w - pw - 4, y + 2, pw + 2, ph + 2, 0xFFFFFFFF);
-            ui.fill(x + w - pw - 3, y + 3, pw, ph, 0xFF000000);
+            ui.roundedRect(x + w - pw - 5, y + 25, pw + 2, ph + 2, 0xFFFFFFFF);
+            ui.fill(x + w - pw - 4, y + 26, pw, ph, 0xFF000000);
             Identifier local = Video.LOCAL.texture();
-            if (local != null) picture(ui, local, x + w - pw - 3, y + 3, pw, ph);
+            if (local != null) picture(ui, local, x + w - pw - 4, y + 26, pw, ph);
         }
 
+        // Glass bar behind the bottom row of round controls.
+        ui.glass(x, y + h - 70, w, 70);
         int row = y + h - 66, step = w / 5;
         CallControls.round(ui, CallControls.MIC, "mute", x + step / 2, row,
                 call.isMuted() ? Ui.RED : 0xAA4A4F5C, call::toggleMute);

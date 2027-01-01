@@ -64,6 +64,12 @@ public final class NotificationManager {
         return Math.max(0f, 1f - (System.currentTimeMillis() - shownAt) / (float) duration());
     }
 
+    /** Milliseconds since the current banner was shown - used to animate its entrance/exit. */
+    public long elapsedMs() { return System.currentTimeMillis() - shownAt; }
+
+    /** How long the current banner stays up in total, in milliseconds. */
+    public long durationMs() { return duration(); }
+
     private long duration() {
         return banner != null && banner.type() == NotificationType.INCOMING_CALL ? CALL_BANNER_MS : BANNER_MS;
     }

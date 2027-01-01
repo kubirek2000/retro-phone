@@ -21,6 +21,10 @@ final class SnakeApp implements App {
     @Override
     public String title() { return "SNAKE"; }
 
+    // Full attention while playing: the phone takes over the screen and other input is blocked.
+    @Override
+    public boolean focusMode() { return true; }
+
     @Override
     public void onClose() { running = false; }
 
