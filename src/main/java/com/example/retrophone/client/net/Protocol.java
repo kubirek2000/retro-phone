@@ -15,7 +15,7 @@ import java.util.UUID;
  * If you change anything here, change the relay too.
  */
 public final class Protocol {
-    public static final int VERSION = 2;
+    public static final int VERSION = 3;
     public static final int MAX_FRAME = 65536;
     public static final int MAX_MESSAGE = 160;
 
@@ -26,7 +26,7 @@ public final class Protocol {
     public static final int HELLO = 10, CALL = 11, ANSWER = 12, HANGUP = 13,
             FRIENDS = 14, INVITE = 15, INVITE_ANSWER = 16;
     // both directions
-    public static final int MESSAGE = 20, VOICE = 21, PING = 22;
+    public static final int MESSAGE = 20, VOICE = 21, PING = 22, VIDEO = 23;
 
     public static final int MAX_FRIENDS = 50;
     public static final int RINGING = 0, ACCEPTED = 1, REJECTED = 2, ENDED = 3, BUSY = 4;

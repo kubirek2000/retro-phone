@@ -36,6 +36,7 @@ public final class RelayClient {
         void message(UUID sender, String name, String text);
         void call(int state, UUID peer, String name, boolean incoming);
         void voice(byte[] audio);
+        void video(byte[] jpeg);
         void notice(String text);
         void friendRequest(UUID from, String name);
         void friendAdded(UUID id, String name);
@@ -117,6 +118,11 @@ public final class RelayClient {
     /** Voice is dropped instead of queued up when the connection cannot keep pace. */
     public void voice(byte[] audio) {
         if (outgoing.size() < MAX_BACKLOG) queue(Protocol.frame(Protocol.VOICE, out -> out.write(audio)));
+    }
+
+    /** Video gives way to voice and messages: a frame is only sent when the line is nearly idle. */
+    public void video(byte[] jpeg) {
+        if (outgoing.size() < 3) queue(Protocol.frame(Protocol.VIDEO, out -> out.write(jpeg)));
     }
 
     private void queue(byte[] frame) {
@@ -292,6 +298,7 @@ public final class RelayClient {
             case Protocol.CALL_STATE -> listener.call(in.readByte(), Protocol.readUuid(in), in.readUTF(),
                     in.readBoolean());
             case Protocol.VOICE -> listener.voice(in.readAllBytes());
+            case Protocol.VIDEO -> listener.video(in.readAllBytes());
             case Protocol.NOTICE -> listener.notice(in.readUTF());
             case Protocol.FRIEND_REQUEST -> listener.friendRequest(Protocol.readUuid(in), in.readUTF());
             case Protocol.FRIEND_ADDED -> listener.friendAdded(Protocol.readUuid(in), in.readUTF());

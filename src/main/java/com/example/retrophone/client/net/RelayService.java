@@ -97,6 +97,9 @@ public final class RelayService {
         public void voice(byte[] audio) { run(() -> CallClient.get().receiveVoice(audio)); }
 
         @Override
+        public void video(byte[] jpeg) { run(() -> CallClient.get().receiveVideo(jpeg)); }
+
+        @Override
         public void notice(String text) { run(() -> NotificationManager.get().notifySystem("Relay", text)); }
 
         @Override

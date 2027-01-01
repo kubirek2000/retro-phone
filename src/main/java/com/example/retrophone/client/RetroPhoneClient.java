@@ -7,6 +7,7 @@ import com.example.retrophone.client.data.PhotoStore;
 import com.example.retrophone.client.notification.NotificationManager;
 import com.example.retrophone.client.notification.NotificationRenderer;
 import com.example.retrophone.client.ui.PhoneRenderer;
+import com.example.retrophone.client.video.Video;
 import com.example.retrophone.client.net.RelayService;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -44,6 +45,7 @@ public class RetroPhoneClient implements ClientModInitializer {
             NotificationManager.get().tick();
             CallClient.get().tick();
             PhotoStore.tick(client);
+            Video.tick(client);
         });
 
         // Only the phone overlay closes on leaving a server; calls continue while you switch.

@@ -1,51 +1,107 @@
 package com.example.retrophone.client.app;
 
 import com.example.retrophone.client.call.CallClient;
+import com.example.retrophone.client.ui.CallControls;
 import com.example.retrophone.client.ui.Ui;
+import com.example.retrophone.client.video.Video;
+import com.example.retrophone.client.video.VideoCodec;
+import net.minecraft.client.gl.RenderPipelines;
+import net.minecraft.util.Identifier;
 
-import java.util.List;
-
+/** Contact list, ringing screens and the video call itself. */
 final class CallApp implements App {
+    private final AppManager manager;
     private int scroll;
 
+    CallApp(AppManager manager) { this.manager = manager; }
+
     @Override
-    public String title() { return "CALL"; }
+    public String title() { return "VIDEO"; }
 
     @Override
     public void render(Ui ui, int x, int y, int w, int h) {
         CallClient call = CallClient.get();
-        if (call.state() == CallClient.State.IDLE) {
-            ui.centered(call.status(), x, y + 2, w);
-            ContactList.render(ui, x, y + 14, w, h - 14, scroll,
-                    (contact, cx, cy, cw) -> {
-                        if (contact.online()) {
-                            ui.button("Call", cx + cw - 30, cy, 30, 14, Ui.GREEN, () -> call.call(contact));
-                        }
-                    });
-            return;
-        }
-        ui.avatar(call.peer().name(), true, x + (w - 32) / 2, y + 6, 32);
-        ui.centered(Ui.trim(ui.font, call.peer().name(), w), x, y + 42, w);
-        ui.centered(Ui.trim(ui.font, call.status(), w), x, y + 56, w);
-        if (call.state() == CallClient.State.ACTIVE) {
-            long s = call.seconds();
-            ui.centered(String.format("%02d:%02d", s / 60, s % 60), x, y + 70, w);
-        }
-        if (call.state() == CallClient.State.INCOMING) {
-            ui.button("Accept", x + 4, y + h - 24, w / 2 - 8, 18, Ui.GREEN, () -> call.answer(true));
-            ui.button("Reject", x + w / 2 + 4, y + h - 24, w / 2 - 8, 18, Ui.RED, () -> call.answer(false));
-        } else {
-            if (call.state() == CallClient.State.ACTIVE) {
-                ui.button(call.isMuted() ? "Unmute mic" : "Mute mic", x + 20, y + h - 46, w - 40, 18,
-                        call::toggleMute);
+        switch (call.state()) {
+            case IDLE -> {
+                ui.centered(Ui.trim(ui.font, call.status(), w), x, y + 2, w);
+                ContactList.render(ui, x, y + 14, w, h - 14, scroll, (contact, cx, cy, cw) -> {
+                    if (contact.online()) {
+                        ui.button("Call", cx + cw - 30, cy, 30, 14, Ui.GREEN, () -> call.call(contact));
+                    }
+                });
             }
-            ui.button("Hang up", x + 20, y + h - 24, w - 40, 18, Ui.RED, call::hangUp);
+            case ACTIVE -> renderVideo(ui, call, x, y, w, h);
+            default -> {
+                ui.avatar(call.peer().name(), true, x + (w - 48) / 2, y + 40, 48);
+                ui.centered(Ui.trim(ui.font, call.peer().name(), w), x, y + 98, w);
+                ui.centered(Ui.trim(ui.font, call.status(), w), x, y + 112, w);
+                if (call.isRinging()) {
+                    CallControls.round(ui, CallControls.HANG_UP, "decline", x + w / 4, y + h - 34, Ui.RED,
+                            () -> call.answer(false));
+                    CallControls.round(ui, CallControls.ACCEPT, "accept", x + w * 3 / 4, y + h - 34, Ui.GREEN,
+                            () -> call.answer(true));
+                } else {
+                    CallControls.round(ui, CallControls.HANG_UP, "end", x + w / 2, y + h - 34, Ui.RED,
+                            call::hangUp);
+                }
+            }
         }
+    }
+
+    private void renderVideo(Ui ui, CallClient call, int x, int y, int w, int h) {
+        ui.fill(x, y, w, h, 0xFF15171F);
+        Identifier remote = Video.REMOTE.texture();
+        if (remote != null) {
+            picture(ui, remote, x, y, w, h);
+        } else {
+            ui.avatar(call.peer().name(), true, x + (w - 44) / 2, y + 60, 44);
+            white(ui, "camera off", x, y + 110, w);
+        }
+        white(ui, Ui.trim(ui.font, call.peer().name(), w - 44), x - 16, y + 4, w);
+        long s = call.seconds();
+        white(ui, String.format("%02d:%02d", s / 60, s % 60), x - 16, y + 15, w);
+
+        // Your own picture in the corner.
+        Video.Camera camera = Video.camera();
+        if (camera != Video.Camera.OFF) {
+            int pw = 34, ph = pw * VideoCodec.HEIGHT / VideoCodec.WIDTH;
+            ui.fill(x + w - pw - 4, y + 2, pw + 2, ph + 2, 0xFFFFFFFF);
+            ui.fill(x + w - pw - 3, y + 3, pw, ph, 0xFF000000);
+            Identifier local = Video.LOCAL.texture();
+            if (local != null) picture(ui, local, x + w - pw - 3, y + 3, pw, ph);
+        }
+
+        int row = y + h - 66, step = w / 5;
+        CallControls.round(ui, CallControls.MIC, "mute", x + step / 2, row,
+                call.isMuted() ? Ui.RED : 0xAA4A4F5C, call::toggleMute);
+        CallControls.round(ui, CallControls.SPEAKER, "sound", x + step / 2 + step, row,
+                call.isSpeakerOn() ? 0xAA4A4F5C : Ui.RED, call::toggleSpeaker);
+        CallControls.round(ui, CallControls.CAMERA, "cam", x + step / 2 + step * 2, row,
+                camera == Video.Camera.OFF ? 0xAA4A4F5C : Ui.BLUE, call::toggleCamera);
+        CallControls.round(ui, CallControls.FLIP, "flip", x + step / 2 + step * 3, row,
+                0xAA4A4F5C, call::flipCamera);
+        CallControls.round(ui, CallControls.CHAT, "sms", x + step / 2 + step * 4, row,
+                0xAA4A4F5C, () -> manager.openConversation(call.peer()));
+        CallControls.round(ui, CallControls.HANG_UP, "end", x + w / 2, y + h - 32, Ui.RED, call::hangUp);
+    }
+
+    private static void white(Ui ui, String text, int x, int y, int w) {
+        ui.context.drawText(ui.font, text, x + (w - ui.font.getWidth(text)) / 2, y, 0xFFFFFFFF, true);
+    }
+
+    /** Fills the box with the frame, cutting off what does not fit. */
+    private static void picture(Ui ui, Identifier texture, int x, int y, int w, int h) {
+        float fit = Math.max(w / (float) VideoCodec.WIDTH, h / (float) VideoCodec.HEIGHT);
+        int regionW = Math.round(w / fit), regionH = Math.round(h / fit);
+        ui.context.drawTexture(RenderPipelines.GUI_TEXTURED, texture, x, y,
+                (VideoCodec.WIDTH - regionW) / 2f, (VideoCodec.HEIGHT - regionH) / 2f, w, h,
+                regionW, regionH, VideoCodec.WIDTH, VideoCodec.HEIGHT);
     }
 
     @Override
     public boolean onKey(int key, int modifiers) {
         if (key == Keys.UP || key == Keys.DOWN) {
+            if (CallClient.get().state() != CallClient.State.IDLE) return false;
             onScroll(key == Keys.UP ? 1 : -1);
             return true;
         }
@@ -58,7 +114,6 @@ final class CallApp implements App {
 
     @Override
     public void onScroll(double amount) {
-        List<?> contacts = CallClient.contacts();
-        scroll = Math.clamp(scroll - (int) Math.signum(amount), 0, Math.max(0, contacts.size() - 1));
+        scroll = Math.clamp(scroll - (int) Math.signum(amount), 0, CallClient.contacts().size() - 1);
     }
 }

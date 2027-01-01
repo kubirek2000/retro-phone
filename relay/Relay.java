@@ -17,10 +17,10 @@ import java.util.regex.*;
  * Wire format must match client/net/Protocol.java.
  */
 public class Relay {
-    static final int VERSION = 2, MAX_CLIENT_FRAME = 1024, MAX_USERS = 100, MAX_CONNECTIONS = 150;
+    static final int VERSION = 3, MAX_CLIENT_FRAME = 16384, MAX_USERS = 100, MAX_CONNECTIONS = 150;
     static final int CHALLENGE = 1, WELCOME = 2, DENIED = 3, PRESENCE = 4, CALL_STATE = 5, NOTICE = 6,
             FRIEND_REQUEST = 7, FRIEND_ADDED = 8;
-    static final int HELLO = 10, CALL = 11, ANSWER = 12, HANGUP = 13, FRIENDS = 14, INVITE = 15, INVITE_ANSWER = 16, MESSAGE = 20, VOICE = 21, PING = 22;
+    static final int HELLO = 10, CALL = 11, ANSWER = 12, HANGUP = 13, FRIENDS = 14, INVITE = 15, INVITE_ANSWER = 16, MESSAGE = 20, VOICE = 21, PING = 22, VIDEO = 23;
     static final int RINGING = 0, ACCEPTED = 1, REJECTED = 2, ENDED = 3, BUSY = 4;
 
     static String password = "";
@@ -51,7 +51,8 @@ public class Relay {
         final Set<UUID> invites = new HashSet<>();
         long lastInvite;
         long lastMessage, lastCall, voiceWindow;
-        int voiceCount;
+        int voiceCount, videoCount;
+        long videoWindow;
 
         Client(Socket socket) { this.socket = socket; }
 
@@ -409,6 +410,17 @@ public class Relay {
                     }
                     added(inviter, client);
                     added(client, inviter);
+                }
+                case VIDEO -> {
+                    byte[] picture = in.readAllBytes();
+                    if (client.call == null || !client.call.accepted || picture.length > 14000) return;
+                    if (now - client.videoWindow >= 1000) {
+                        client.videoWindow = now;
+                        client.videoCount = 0;
+                    }
+                    if (++client.videoCount > 10) return;
+                    Client to = client.call.other(client);
+                    if (to.outgoing.size() < 5) to.send(frame(VIDEO, b -> b.write(picture)));
                 }
                 case PING -> client.send(frame(PING, b -> { }));
                 default -> { }

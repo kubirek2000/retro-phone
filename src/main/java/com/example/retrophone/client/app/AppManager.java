@@ -19,7 +19,7 @@ public final class AppManager {
 
     public AppManager() {
         // Order must match the constants above and the labels in HomeApp.
-        apps = List.of(new CallApp(), messages, new CameraApp(), new GalleryApp(), new SnakeApp(),
+        apps = List.of(new CallApp(this), messages, new CameraApp(), new GalleryApp(), new SnakeApp(),
                 new FlappyApp(), new FriendsApp(this), new NotesApp(), new CalculatorApp(),
                 new ClockApp(), new NotificationsApp(this), new SettingsApp());
     }

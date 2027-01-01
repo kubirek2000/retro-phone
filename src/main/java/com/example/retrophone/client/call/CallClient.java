@@ -6,6 +6,7 @@ import com.example.retrophone.client.net.Protocol;
 import com.example.retrophone.client.net.RelayClient;
 import com.example.retrophone.client.net.RelayService;
 import com.example.retrophone.client.notification.NotificationManager;
+import com.example.retrophone.client.video.Video;
 import net.minecraft.client.MinecraftClient;
 
 import java.util.ArrayDeque;
@@ -43,6 +44,30 @@ public final class CallClient {
     public boolean isRinging() { return state == State.INCOMING; }
     public boolean isMuted() { return audio != null && audio.isMuted(); }
     public long seconds() { return (System.currentTimeMillis() - since) / 1000; }
+
+    private boolean speaker = true;
+    private byte[] echoPicture;
+
+    public boolean isSpeakerOn() { return speaker; }
+
+    public void toggleSpeaker() {
+        speaker = !speaker;
+        if (audio != null) audio.setVolume(speaker ? PhoneData.get().voiceVolume : 0f);
+    }
+
+    public void toggleCamera() {
+        if (state != State.ACTIVE) return;
+        Video.setCamera(Video.camera() == Video.Camera.OFF ? Video.Camera.FRONT : Video.Camera.OFF);
+    }
+
+    public void flipCamera() {
+        if (state != State.ACTIVE) return;
+        Video.setCamera(Video.camera() == Video.Camera.FRONT ? Video.Camera.BACK : Video.Camera.FRONT);
+    }
+
+    public void receiveVideo(byte[] jpeg) {
+        if (state == State.ACTIVE && !ECHO.equals(peer)) Video.REMOTE.show(jpeg);
+    }
 
     public void toggleMute() {
         if (audio != null) audio.toggleMute();
@@ -132,6 +157,12 @@ public final class CallClient {
             }
         }, problem -> game.execute(() -> NotificationManager.get().notifySystem("Voice", problem)));
         audio.setVolume(PhoneData.get().voiceVolume);
+        speaker = true;
+        // The camera starts switched off; nothing is filmed until you press the camera button.
+        Video.start(jpeg -> {
+            if (test) echoPicture = jpeg;
+            else if (RelayService.isOnline()) RelayService.client().video(jpeg);
+        });
     }
 
     private void echo(UUID target, byte[] packet) {
@@ -154,6 +185,8 @@ public final class CallClient {
         if (audio != null) audio.stop();
         audio = null;
         echo.clear();
+        echoPicture = null;
+        Video.stop();
         NotificationManager.get().dismissCallBanner();
     }
 
@@ -182,6 +215,11 @@ public final class CallClient {
     }
 
     public void tick() {
+        // Echo Bot "films" whatever you send, so you can test video with one account.
+        if (echoPicture != null && state == State.ACTIVE) {
+            Video.REMOTE.show(echoPicture);
+            echoPicture = null;
+        }
         if (botTicks > 0 && --botTicks == 0 && state == State.DIALING && ECHO.equals(peer)) {
             activate("Echo test: speak");
         }

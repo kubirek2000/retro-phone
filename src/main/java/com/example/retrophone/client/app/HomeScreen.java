@@ -8,7 +8,7 @@ import java.util.function.IntConsumer;
 /** The icon grid. */
 final class HomeScreen {
     static final String[] LABELS = {
-            "Call", "SMS", "Camera", "Photos", "Snake", "Flappy",
+            "Video", "SMS", "Camera", "Photos", "Snake", "Flappy",
             "Friends", "Notes", "Calc", "Clock", "Alerts", "Setup"};
 
     static void render(Ui ui, int x, int y, int w, int h, int selected, IntConsumer open) {

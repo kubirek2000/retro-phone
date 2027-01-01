@@ -1,4 +1,4 @@
-# Retro Phone 3.0 (Fabric, Minecraft 1.21.11)
+# Retro Phone 4.0 (Fabric, Minecraft 1.21.11)
 
 Mod tylko po stronie klienta. Serwer Minecraft nie potrzebuje niczego. Wszystko robisz w przeglądarce,
 na własnym komputerze nie musi nic działać.
@@ -33,6 +33,12 @@ Mod Menu → Retro Phone: adres `cos-tam.onrender.com` i hasło. Wszyscy wpisuj�
 W telefonie: **Friends → + Invite friend** → nick. Druga osoba musi być wtedy połączona; klika OK.
 Status, SMS-y i połączenia działają tylko między znajomymi (obie strony muszą mieć się na liście).
 Lista znajomych jest zapisana u każdego gracza w `config/retrophone/phone.json`.
+
+## Rozmowy wideo
+Kamera jest domyślnie **wyłączona**. Przycisk „cam” włącza kamerę przednią (gra przechodzi na widok z przodu,
+jak F5), „flip” przełącza na tylną (to, co widzisz). Obraz to środek ekranu gry, ok. 7 klatek na sekundę.
+Nie jest wysyłany, gdy masz otwarte menu, czat lub ekwipunek. Napisy widoczne w środku ekranu trafią do obrazu.
+Wideo zużywa dużo transferu przekaźnika: szacunkowo do ok. 200 MB na godzinę na każdą nadającą osobę.
 
 ## Sterowanie
 P: telefon. Lewy Alt: kursor w telefonie / gra. Esc: wstecz. „Echo Bot”: test mikrofonu.
