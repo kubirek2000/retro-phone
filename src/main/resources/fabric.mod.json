@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "retrophone",
+  "version": "${version}",
+  "name": "Retro Phone",
+  "description": "A late-90s brick phone as a non-blocking HUD: calls, SMS, camera, games and more.",
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.example.retrophone.RetroPhone"],
+    "client": ["com.example.retrophone.client.RetroPhoneClient"],
+    "voicechat": ["com.example.retrophone.voice.PhoneVoicechatPlugin"],
+    "modmenu": ["com.example.retrophone.client.ModMenuIntegration"]
+  },
+  "mixins": [
+    { "config": "retrophone.mixins.json", "environment": "client" }
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "voicechat": "*",
+    "modmenu": "*"
+  }
+}
