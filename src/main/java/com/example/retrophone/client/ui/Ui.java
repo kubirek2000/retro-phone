@@ -19,13 +19,13 @@ public final class Ui {
     public DrawContext context;
     public TextRenderer font;
 
-    void begin(DrawContext context, TextRenderer font) {
+    public void begin(DrawContext context, TextRenderer font) {
         this.context = context;
         this.font = font;
         hits.clear();
     }
 
-    boolean click(double x, double y) {
+    public boolean click(double x, double y) {
         for (int i = hits.size() - 1; i >= 0; i--) {
             Hit h = hits.get(i);
             if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) {

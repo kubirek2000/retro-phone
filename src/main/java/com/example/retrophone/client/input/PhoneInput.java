@@ -26,7 +26,7 @@ public final class PhoneInput {
         // key the player has bound to "toggle perspective" (F5 by default) is swallowed while it
         // is on, so it cannot be changed away mid-call and left out of sync once the camera turns off.
         if (window == game.getWindow().getHandle() && Video.camera() == Video.Camera.FRONT
-                && game.options.keyTogglePerspective.matchesKey(input)) {
+                && game.options.togglePerspectiveKey.matchesKey(input)) {
             return true;
         }
         if (!active(window)) return false;
