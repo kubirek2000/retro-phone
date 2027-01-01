@@ -27,7 +27,13 @@ public final class PhoneController {
 
     public void toggle() {
         if (open) {
-            close();
+            // During a call the screen stays up so you can keep an eye on it (and reach the camera/
+            // hang-up buttons); P just lets go of the mouse instead of hiding the phone entirely.
+            if (CallClient.get().state() != CallClient.State.IDLE) {
+                setInteraction(!interaction);
+            } else {
+                close();
+            }
         } else {
             open = true;
             setInteraction(true);

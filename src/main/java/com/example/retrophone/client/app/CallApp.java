@@ -66,14 +66,18 @@ final class CallApp implements App {
         long s = call.seconds();
         white(ui, String.format("%02d:%02d", s / 60, s % 60), x - 16, y + 15, w);
 
-        // Your own picture in the corner.
+        // Your own picture in the corner - bigger and with a brighter frame so it is easy to see.
         Video.Camera camera = Video.camera();
         if (camera != Video.Camera.OFF) {
-            int pw = 34, ph = pw * VideoCodec.HEIGHT / VideoCodec.WIDTH;
-            ui.roundedRect(x + w - pw - 5, y + 25, pw + 2, ph + 2, 0xFFFFFFFF);
-            ui.fill(x + w - pw - 4, y + 26, pw, ph, 0xFF000000);
+            int pw = 52, ph = pw * VideoCodec.HEIGHT / VideoCodec.WIDTH;
+            ui.roundedRect(x + w - pw - 6, y + 25, pw + 3, ph + 3, 0xFFE8EAF0);
+            ui.fill(x + w - pw - 5, y + 26, pw + 1, ph + 1, 0xFF000000);
             Identifier local = Video.LOCAL.texture();
-            if (local != null) picture(ui, local, x + w - pw - 4, y + 26, pw, ph);
+            if (local != null) {
+                picture(ui, local, x + w - pw - 4, y + 27, pw, ph);
+            } else {
+                white(ui, "...", x + w - pw - 4, y + 27 + ph / 2 - 4, pw);
+            }
         }
 
         // Glass bar behind the bottom row of round controls.

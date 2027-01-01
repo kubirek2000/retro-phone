@@ -2,7 +2,6 @@ package com.example.retrophone.client.input;
 
 import com.example.retrophone.client.PhoneController;
 import com.example.retrophone.client.RetroPhoneClient;
-import com.example.retrophone.client.video.Video;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.input.CharInput;
 import net.minecraft.client.input.KeyInput;
@@ -21,14 +20,6 @@ public final class PhoneInput {
 
     public static boolean onKey(long window, int action, KeyInput input) {
         if (action == GLFW.GLFW_RELEASE) return false;
-        MinecraftClient game = MinecraftClient.getInstance();
-        // The front camera needs the third-person-front view to keep showing your face; whatever
-        // key the player has bound to "toggle perspective" (F5 by default) is swallowed while it
-        // is on, so it cannot be changed away mid-call and left out of sync once the camera turns off.
-        if (window == game.getWindow().getHandle() && Video.camera() == Video.Camera.FRONT
-                && game.options.togglePerspectiveKey.matchesKey(input)) {
-            return true;
-        }
         if (!active(window)) return false;
         PhoneController phone = PhoneController.get();
         boolean press = action == GLFW.GLFW_PRESS;
